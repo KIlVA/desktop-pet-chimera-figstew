@@ -4,7 +4,7 @@
 
 A tiny, squishy Chimera companion for your Windows or macOS desktop.
 
-The Chimera design comes from Mydei's “奇美拉塑蜜果羹” (Chimera Fig Stew) in **Honkai: Star Rail**. This is an unofficial fan-made desktop pet; the character design belongs to its respective rights holders.
+The Chimera design comes from Mydei's Chimera Fig Stew in **Honkai: Star Rail**.
 
 ![Chimera desktop pet resting on the desktop, lying on a window and climbing its side](docs/images/desktop-preview.en.png)
 
