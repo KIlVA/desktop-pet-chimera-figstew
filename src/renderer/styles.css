@@ -1,0 +1,166 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+html,
+body,
+#stage {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+body {
+  cursor: grab;
+}
+
+body.dragging {
+  cursor: grabbing;
+}
+
+#stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 8px;
+}
+
+#pet {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  transform-origin: 50% 88%;
+  scale: var(--pose-scale, 1);
+  transition: transform 120ms ease-out, scale 180ms ease-out;
+  filter: drop-shadow(0 8px 7px rgb(65 28 10 / 18%));
+  pointer-events: auto;
+}
+
+#snap-preview {
+  position: absolute;
+  display: none;
+  pointer-events: none;
+  opacity: .55;
+  border-radius: 12px;
+  background: rgb(34 20 14 / 18%);
+  box-shadow: 0 3px 13px rgb(22 13 10 / 20%);
+  transition: opacity 120ms ease-out;
+}
+
+#stage.snap-preview-top #snap-preview {
+  display: block;
+  left: 12%;
+  right: 12%;
+  bottom: 2px;
+  height: 13%;
+}
+
+#stage.snap-preview-left #snap-preview {
+  display: block;
+  top: 14%;
+  bottom: 14%;
+  right: 2px;
+  width: 14%;
+}
+
+#stage.snap-preview-right #snap-preview {
+  display: block;
+  top: 14%;
+  bottom: 14%;
+  left: 2px;
+  width: 14%;
+}
+
+#pet.idle {
+  animation: breathe 3.2s ease-in-out infinite;
+}
+
+#pet.walking {
+  animation: none;
+}
+
+#pet.jump-takeoff {
+  animation: takeoff 250ms cubic-bezier(.2,.8,.2,1) both;
+}
+
+#pet.clicked-happy {
+  animation: happy 500ms ease-in-out 2;
+}
+
+#pet.landing {
+  animation: land 300ms cubic-bezier(.2,.9,.35,1) both;
+}
+
+#pet.perched-lie {
+  transform: scale(.98);
+}
+
+#pet.climbing-limited {
+  animation: none;
+}
+
+#pet.facing-left {
+  --facing: 1;
+}
+
+#pet.facing-right {
+  --facing: -1;
+}
+
+#landing-ring {
+  position: absolute;
+  left: 27%;
+  right: 27%;
+  bottom: 5%;
+  height: 8%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgb(111 51 18 / 25%), transparent 70%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+#stage.landing #landing-ring {
+  animation: ring 300ms ease-out;
+}
+
+@keyframes breathe {
+  0%, 100% { transform: scaleX(var(--facing, 1)) scaleY(1); }
+  50% { transform: scaleX(calc(var(--facing, 1) * 1.015)) scaleY(.985) translateY(2px); }
+}
+
+@keyframes takeoff {
+  0% { transform: scaleX(var(--facing, 1)) scaleY(.9) scaleX(1.08) translateY(8px); }
+  100% { transform: scaleX(var(--facing, 1)) scaleY(1.05) translateY(-6px); }
+}
+
+@keyframes happy {
+  0%, 100% { transform: scaleX(var(--facing, 1)) translateY(0) rotate(0); }
+  45% { transform: scaleX(var(--facing, 1)) scale(.96) rotate(-1deg); }
+  70% { transform: scaleX(var(--facing, 1)) scale(.98) rotate(1deg); }
+}
+
+@keyframes land {
+  0% { transform: scaleX(var(--facing, 1)) scaleY(1.04) translateY(-2px); }
+  45% { transform: scaleX(calc(var(--facing, 1) * 1.03)) scaleY(.86) translateY(2px); }
+  100% { transform: scaleX(var(--facing, 1)) scaleY(1); }
+}
+
+@keyframes ring {
+  0% { opacity: 0; transform: scale(.5); }
+  40% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.25); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #pet { animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
+}

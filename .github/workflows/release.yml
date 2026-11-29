@@ -1,0 +1,110 @@
+name: Build desktop pet
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - src/**
+      - assets/**
+      - build/**
+      - scripts/**
+      - tests/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - tsconfig.json
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows
+            runner: windows-latest
+            args: --win nsis --x64
+            asset: release/Chimera-windows-x64.exe
+          - platform: macos
+            runner: macos-15
+            args: --mac dmg --universal
+            asset: release/Chimera-macos-universal.dmg
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.16.0
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Verify repository
+        run: pnpm check:repo
+      - name: Test
+        run: pnpm test
+      - name: Type check
+        run: pnpm typecheck
+      - name: Build
+        run: pnpm build
+      - name: Package
+        run: pnpm exec electron-builder ${{ matrix.args }} --publish never
+      - name: Verify macOS bundle
+        if: matrix.platform == 'macos'
+        shell: bash
+        run: |
+          APP=$(find release/mac-universal -maxdepth 1 -name '*.app' -print -quit)
+          test -n "$APP"
+          codesign --verify --deep --strict "$APP"
+          lipo "$APP/Contents/MacOS/奇美拉桌宠" -verify_arch arm64 x86_64
+          HELPER="$APP/Contents/Resources/app.asar.unpacked/node_modules/get-windows/main"
+          test -x "$HELPER"
+          lipo "$HELPER" -verify_arch arm64 x86_64
+          codesign -d --entitlements - --xml "$APP" 2>/dev/null | python3 -c 'import plistlib,sys; assert plistlib.loads(sys.stdin.buffer.read())["com.apple.security.cs.disable-library-validation"]'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-${{ matrix.platform }}
+          path: ${{ matrix.asset }}
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish downloads
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: installer-*
+          path: installers
+          merge-multiple: true
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_COMMIT: ${{ github.sha }}
+        shell: bash
+        run: |
+          VERSION=$(node -p "JSON.parse(require('fs').readFileSync('package.json','utf8')).version")
+          TAG="v$VERSION"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists. Increase package.json version before releasing again."
+            exit 1
+          fi
+          (cd installers && sha256sum *.exe *.dmg > SHA256SUMS.txt)
+          gh release create "$TAG" installers/* --target "$RELEASE_COMMIT" --title "奇美拉桌宠 $VERSION" --notes-file docs/install.md --latest

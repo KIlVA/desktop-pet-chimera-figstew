@@ -1,0 +1,78 @@
+{
+  "name": "chimera-desktop-pet",
+  "version": "0.1.5",
+  "private": true,
+  "description": "A cute cross-platform Chimera desktop pet.",
+  "main": "dist/main/main.js",
+  "type": "module",
+  "scripts": {
+    "assets": "tsx scripts/process-assets.ts",
+    "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
+    "build": "pnpm clean && tsc -p tsconfig.json && pnpm assets && pnpm copy:static",
+    "copy:static": "tsx scripts/copy-static.ts",
+    "dev": "pnpm build && electron .",
+    "start": "electron .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "check:repo": "node scripts/verify-repository.mjs",
+    "package:win": "pnpm build && electron-builder --win nsis --publish never",
+    "package:mac": "pnpm build && electron-builder --mac dmg --universal --publish never"
+  },
+  "dependencies": {
+    "get-windows": "^9.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "electron": "^37.2.0",
+    "electron-builder": "^26.0.12",
+    "sharp": "^0.34.3",
+    "tsx": "^4.20.3",
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
+  },
+  "build": {
+    "appId": "com.chimera.desktop-pet",
+    "productName": "奇美拉桌宠",
+    "icon": "assets/app/icon.png",
+    "asar": true,
+    "electronLanguages": [
+      "zh-CN"
+    ],
+    "npmRebuild": false,
+    "asarUnpack": [
+      "node_modules/get-windows/lib/binding/**/*.node",
+      "node_modules/get-windows/main"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis",
+      "artifactName": "Chimera-windows-x64.${ext}"
+    },
+    "mac": {
+      "target": "dmg",
+      "category": "public.app-category.entertainment",
+      "artifactName": "Chimera-macos-universal.${ext}",
+      "files": [
+        "!node_modules/get-windows/lib/binding/**/*"
+      ],
+      "x64ArchFiles": "**/node_modules/get-windows/main",
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "identity": "-",
+      "notarize": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true
+    }
+  },
+  "packageManager": "pnpm@11.16.0"
+}
